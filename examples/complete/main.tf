@@ -91,8 +91,10 @@ module "linux_vmss" {
       admin_username       = "azureuser"
       admin_ssh_keys       = [{ public_key = local.example_public_key }]
       computer_name_prefix = "unilnx"
-      custom_data          = "#cloud-config\npackage_update: true\n"
-      user_data            = "#!/usr/bin/env bash\necho uniform > /tmp/uniform.txt\n"
+      # cloud-init from a file: installs everyday tools and brings the attached data disk up as LVM
+      # mounted at /datadisk (see cloud-init.yaml). The module base64-encodes it.
+      custom_data = file("${path.module}/cloud-init.yaml")
+      user_data   = "#!/usr/bin/env bash\necho uniform > /tmp/uniform.txt\n"
 
       upgrade_mode  = "Automatic"
       overprovision = false

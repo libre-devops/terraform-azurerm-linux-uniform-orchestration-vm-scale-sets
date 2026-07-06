@@ -1,0 +1,30 @@
+#cloud-config
+# Runs on every instance at first boot. Kept useful but basic: a couple of everyday tools, and the
+# attached data disk brought up as LVM and mounted, so growing it later is an online lvextend
+# instead of a repartition.
+package_update: true
+packages:
+  - curl
+  - jq
+  - lvm2
+
+write_files:
+  - path: /usr/local/sbin/setup-datadisk.sh
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      # The stable Azure alias for the first data disk (lun 0); /dev/sdX names are not stable.
+      disk=/dev/disk/azure/scsi1/lun0
+      if ! pvs "$disk" >/dev/null 2>&1; then
+        pvcreate "$disk"
+        vgcreate vgdata "$disk"
+        lvcreate -l 100%FREE -n lvdata vgdata
+        mkfs.ext4 /dev/vgdata/lvdata
+      fi
+      mkdir -p /datadisk
+      grep -q '/datadisk' /etc/fstab || echo '/dev/vgdata/lvdata /datadisk ext4 defaults,nofail 0 2' >> /etc/fstab
+      mount -a
+
+runcmd:
+  - [/usr/local/sbin/setup-datadisk.sh]
