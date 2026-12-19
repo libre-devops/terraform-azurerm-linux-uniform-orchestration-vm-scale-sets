@@ -36,7 +36,8 @@ What the module adds over the bare resource:
 
 - **Sensible secure defaults**: SSH-only auth (password auth is a checked opt-out), Trusted Launch
   on (secure boot + vTPM; every catalog image is Gen2 and Trusted Launch capable), a
-  system-assigned identity, zone-redundant, and managed boot diagnostics.
+  system-assigned identity (`identity = { type = "None" }` for none), zone-redundant, and managed
+  boot diagnostics.
 - **The image catalog**: `source_image_simple = "Ubuntu2404"` instead of a publisher/offer/sku
   hunt, marketplace-verified entries, with plans (Rocky) flowing into the `plan` block and
   `accept_marketplace_agreement` handling the terms, deduplicated across scale sets.
@@ -86,6 +87,15 @@ module "linux_vmss" {
   }
 }
 ```
+
+## Upgrading from 5.0.x to 5.1.0
+
+**Identity.** A scale set that leaves `identity` unset still gets a system-assigned identity, so it
+plans as it did on 5.0.x. `identity = { type = "None" }` is new and leaves a scale set without an
+identity. When `identity` is set, `type` is now required (`identity = {}` no longer means
+SystemAssigned, so leave `identity` out instead), `identity_ids` is a list rather than a set, and
+the plan checks what the provider or Azure refused at apply: `identity_ids` is required for a
+`UserAssigned` type and not allowed for `None` or `SystemAssigned`.
 
 ## Upgrading from 4.x
 
